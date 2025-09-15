@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// User table
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  password        String
+  name            String?
+  // Relasi
+  tickets         Ticket[]  @relation("ownerTickets") // tiket yang dibuat user ini
+  assignedTickets Ticket[]  @relation("assignedTickets") // tiket yang ditugaskan ke user ini
+  comments        Comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Ticket table
+model Ticket {
+  id          String  @id @default(uuid())
+  title       String
+  description String?
+  status      String  @default("open") // open, in_progress, closed
+  priority    String? // low, medium, high
+
+  // Relasi ke owner
+  ownerId String
+  owner   User   @relation("ownerTickets", fields: [ownerId], references: [id])
+
+  // Relasi ke assignee
+  assigneeId String?
+  assignee   User?   @relation("assignedTickets", fields: [assigneeId], references: [id])
+
+  // Relasi ke comments
+  comments Comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([priority])
+}
+
+/// Comment table
+model Comment {
+  id   String @id @default(uuid())
+  body String
+
+  // Relasi ke Ticket
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+
+  // Relasi ke User
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([ticketId])
+  @@index([authorId])
+}
